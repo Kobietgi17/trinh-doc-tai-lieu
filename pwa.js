@@ -5,7 +5,11 @@ const el = (t, p = {}, ...k) => { const e = Object.assign(document.createElement
 const ua = navigator.userAgent, OS = /android/i.test(ua) ? 'android' : /iphone|ipad/i.test(ua) || /mac/i.test(ua) && navigator.maxTouchPoints > 1 ? 'ios' : /mac/i.test(ua) ? 'mac' : /windows/i.test(ua) ? 'win' : 'other';
 const installed = () => matchMedia('(display-mode: standalone)').matches;
 let prompt = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); prompt = e; document.dispatchEvent(new Event('canins')); });
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(console.error);
+if ('serviceWorker' in navigator) {
+  // có bản mới: tự tải lại nếu chưa mở file nào, còn đang mở file thì chờ lần sau
+  if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { if (!window.__app?.cur && !document.querySelector('#pastebox')) location.reload(); }, { once: true });
+  navigator.serviceWorker.register('sw.js').catch(console.error);
+}
 
 // ---------- file do hệ điều hành đưa tới ----------
 const app = () => new Promise(ok => { const t = () => window.__app ? window.__app.ready.then(() => ok(window.__app)) : setTimeout(t, 30); t(); });
@@ -27,13 +31,23 @@ const STEPS = {
 // ---------- iPad, iPhone: nhận file qua phím tắt (Shortcuts) và bộ nhớ tạm, không qua máy chủ ----------
 function shortcut() {
   const url = location.origin + location.pathname + '?nhan', b = el('button', { textContent: 'Chép địa chỉ' }); b.onclick = async () => { try { await navigator.clipboard.writeText(url); b.textContent = 'Đã chép'; } catch { b.textContent = 'Chưa chép được'; } };
-  const L = ['Mở ứng dụng Phím tắt (Shortcuts), bấm +, đặt tên "Mở bằng Trình đọc".', 'Bấm nút thông tin (i), bật Hiện trong trang chia sẻ (Show in Share Sheet). Ở dòng nhận đầu vào, chỉ chọn Tệp (Files).', 'Thêm tác vụ Mã hóa Base64 (Base64 Encode) cho Đầu vào phím tắt (Shortcut Input). Mở rộng tác vụ, đặt Ngắt dòng (Line Breaks) là Không có (None).', 'Thêm tác vụ Văn bản (Text), gồm 4 phần nối nhau bằng dấu |, không có khoảng trắng: chữ TDTL1, rồi biến Đầu vào phím tắt lấy thuộc tính Tên (Name), rồi biến Đầu vào phím tắt lấy thuộc tính Phần mở rộng (File Extension), rồi biến kết quả Base64.', 'Thêm tác vụ Sao chép vào bảng nhớ tạm (Copy to Clipboard) cho phần Văn bản đó. Bật Chỉ cục bộ (Local Only).', 'Thêm tác vụ Mở URL (Open URLs) với địa chỉ dưới đây.'];
-  return el('div', {}, el('h3', { textContent: 'Tạo phím tắt' }), el('ol', {}, ...L.map(t => el('li', { textContent: t }))), el('p', { className: 'mono', textContent: 'TDTL1|Tên|Phần mở rộng|Base64' }), el('p', { className: 'mono', textContent: url }), b, el('p', { textContent: 'Dùng: chạm giữ file, Chia sẻ, "Mở bằng Trình đọc", rồi bấm Nhận file và chọn Dán.' }));
+  const L = ['Mở ứng dụng Phím tắt (Shortcuts), bấm +, đổi tên thành "Mở bằng Trình đọc".', 'Bấm nút thông tin (i), bật Hiện trong trang chia sẻ (Show in Share Sheet).', 'Thêm khối Mã hóa Base64 (Base64 Encode), đầu vào là Đầu vào phím tắt (Shortcut Input).', 'Thêm khối Sao chép vào bảng nhớ tạm (Copy to Clipboard).', 'Thêm khối Mở URL (Open URLs), dán địa chỉ dưới đây.'];
+  return el('div', {}, el('h3', { textContent: 'Tạo phím tắt' }), el('ol', {}, ...L.map(t => el('li', { textContent: t }))), el('p', { className: 'mono', textContent: url }), b, el('p', { textContent: 'Dùng: chạm giữ file, Chia sẻ, "Mở bằng Trình đọc", rồi bấm Nhận file và chọn Dán.' }));
+}
+// phím tắt chỉ gửi nội dung file: nhận ra loại file từ chính nội dung đó
+async function guess(u) {
+  const h = [...u.slice(0, 4)].map(b => b.toString(16).padStart(2, '0')).join('');
+  if (h === '504b0304') { const z = await JSZip.loadAsync(u), has = p => !!z.file(p); if (has('xl/workbook.bin')) return 'xlsb'; if (has('xl/workbook.xml')) return has('xl/vbaProject.bin') ? 'xlsm' : 'xlsx'; if (has('word/document.xml')) return 'docx'; if (has('ppt/presentation.xml')) return has('ppt/vbaProject.bin') ? 'pptm' : 'pptx'; const m = has('mimetype') ? await z.file('mimetype').async('string') : ''; return /spreadsheet/.test(m) ? 'ods' : /presentation/.test(m) ? 'odp' : null; }
+  if (h === '25504446') return 'pdf';
+  if (h === 'd0cf11e0') { const p = XLSX.CFB.read(u, { type: 'array' }).FullPaths.join('\n'); return /EncryptedPackage/.test(p) ? 'xlsx' : /\/(Workbook|Book)$/m.test(p) ? 'xls' : /PowerPoint Document/.test(p) ? 'ppt' : /WordDocument/.test(p) ? 'doc' : null; }
+  let t; try { t = new TextDecoder(h.startsWith('fffe') ? 'utf-16le' : 'utf-8', { fatal: true }).decode(u); } catch { return null; } if (/[\x00-\x08\x0e-\x1f]/.test(t)) return null;
+  const l = t.replace(/"[^"]*"/g, '').split(/\r?\n/).filter(Boolean).slice(0, 5); return l.length > 1 && [',', ';', '\t'].some(d => { const n = l[0].split(d).length; return n > 1 && l.every(x => x.split(d).length === n); }) ? 'csv' : 'txt';
 }
 async function take(t) {
-  const m = /^\s*TDTL1\|([^|]*)\|([^|]*)\|([A-Za-z0-9+/=\s]+)$/.exec(t || ''); if (!m) throw Error('Bộ nhớ tạm không có file từ phím tắt. Hãy chia sẻ lại file bằng "Mở bằng Trình đọc".');
-  let bin; try { bin = atob(m[3].replace(/\s/g, '')); } catch { throw Error('File bị thiếu dữ liệu khi chuyển sang. File có thể quá lớn, hãy bấm Mở file để chọn trực tiếp.'); }
+  const m = /^\s*TDTL1\|([^|]*)\|([^|]*)\|([A-Za-z0-9+/=\s]+)$/.exec(t || ''), none = 'Bộ nhớ tạm không có file từ phím tắt. Hãy chia sẻ lại file bằng "Mở bằng Trình đọc".', raw = !m && /^[A-Za-z0-9+/=\s]{8,}$/.test(t || ''); if (!m && !raw) throw Error(none);
+  let bin; try { bin = atob((m ? m[3] : t).replace(/\s/g, '')); } catch { throw Error(raw && t.length < 200 ? none : 'File bị thiếu dữ liệu khi chuyển sang. File có thể quá lớn, hãy bấm Mở file để chọn trực tiếp.'); }
   const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  if (raw) { const e = await guess(u).catch(() => null); if (!e) throw Error(t.length < 200 ? none : 'Không nhận ra loại file này. Hãy lưu vào Tệp rồi bấm Mở file.'); const n = new Date(), p = x => String(x).padStart(2, '0'); return new File([u], `Tài liệu ${p(n.getDate())}-${p(n.getMonth() + 1)} ${p(n.getHours())}${p(n.getMinutes())}.${e}`); }
   const ext = m[2].trim().replace(/^\./, ''), name = m[1].trim() || 'Tài liệu'; return new File([u], ext && !name.toLowerCase().endsWith('.' + ext.toLowerCase()) ? name + '.' + ext : name);
 }
 async function receive() {
