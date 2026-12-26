@@ -20,3 +20,7 @@ Web app tĩnh (PWA) mở và sửa Word/Excel, đọc PowerPoint/PDF. Không có
 
 ## Chạy thử
 `npx serve .` rồi mở địa chỉ localhost bằng Chrome.
+
+## Kiểm thử
+`node tools/test/chay.mjs`: sửa và lưu Excel/Word trên giao diện thật, đối chiếu file lưu ra với bản gốc và với LibreOffice, mở PowerPoint khi mất mạng. Chạy sau khi đổi `sheet.js`, `calc.js`, `word.js`, `slides.js`, `app.js` hoặc `sw.js`.
+Thêm file vào `lib/@extend-ai` thì thêm cả vào `SLIDES` trong `sw.js`.

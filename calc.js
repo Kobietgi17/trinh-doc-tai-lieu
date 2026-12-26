@@ -49,7 +49,7 @@ Object.assign(SheetDoc.prototype, {
     this.each((S, si, a, c, v) => {
       this.total++; const k = this.key(si, a), empty = !S.x?.cells.get(a) || !X.kid(S.x.cells.get(a), 'v')?.textContent && c.t !== 's';
       if (this.agree(c, v)) return;
-      if (empty || this.now.has(k)) { if (this.unknown(v)) { delete c.v; c.t = 'z'; c.w = '#?'; this.stale.add(k); this.bad++; } else this.take(c, v); } else { this.untrusted.add(k); this.bad++; }
+      if (empty || this.now.has(k)) { if (this.unknown(v)) { delete c.v; c.t = 'z'; c.w = '#?'; this.stale.add(k); this.bad++; } else { this.take(c, v); this.flush(si, a); } } else { this.untrusted.add(k); this.bad++; }
     });
     return wb;
   },
