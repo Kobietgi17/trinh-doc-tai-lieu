@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+<title>Trình đọc tài liệu</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#524f53">
+<script src="pwa.js"></script>
+<style>
+:root{color-scheme:light dark;--red:#d2051e;--top:light-dark(#524f53,#000);--sea:light-dark(#efebe5,#000);--land:light-dark(#fff,#343235);--ink:light-dark(#343235,#fff);--soft:light-dark(#524f53,#c7c5c8);--line:light-dark(#d7cebd,#7a757b);--info:light-dark(#e6e0d5,#524f53);--desk:light-dark(#efebe5,#000)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}[hidden]{display:none!important}
+body{margin:0;background:var(--land);color:var(--ink);font:16px/1.5 Arial,Helvetica,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+button,select,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;min-width:44px;padding:0 12px;border:0;border-radius:2px;background:none;cursor:pointer;white-space:nowrap}
+button:hover{background:color-mix(in srgb,var(--ink) 9%,transparent)}button:disabled{opacity:.35;cursor:default}
+button.go{background:var(--red);color:#fff;font-weight:700}button.go:hover{background:var(--red);text-decoration:underline}
+:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+input,select{min-height:44px;border:1px solid var(--line);border-radius:2px;background:var(--land);padding:0 10px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style><style>.dlg{border:0;border-radius:2px;max-width:560px;width:92vw;padding:24px;background:var(--land);color:var(--ink)}.dlg::backdrop{background:#0008}.dlg h2{margin:0 0 12px;font-size:22px}.dlg{max-height:88vh;overflow:auto}.dlg h3{margin:16px 0 4px;font-size:17px}.dlg .mono{font-family:ui-monospace,Menlo,monospace;font-size:14px;background:var(--info);padding:8px 10px;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}.dlg textarea{width:100%;min-height:64px;border:1px solid var(--line);background:var(--land);padding:8px;margin-bottom:12px}.dlg li{margin:8px 0}.dlg .row{display:flex;gap:8px;justify-content:flex-end}#ailog .key{border:1px solid var(--line);padding:12px;display:grid;gap:10px;white-space:normal;font-size:14px}#ailog .key p{margin:0}</style></head><body>
+<style>
+.top{background:var(--top);color:#fff;display:flex;gap:8px;align-items:center;padding:8px 12px;flex:none}.top :focus-visible{outline-color:#fff}#new{border:1px solid #a19da2}#menu{color:var(--ink)}
+h1{font-size:20px;font-weight:700;margin:0 auto 0 4px;line-height:1.1}
+.tabs{background:var(--sea);display:flex;gap:4px;overflow-x:auto;padding:6px 12px 0;flex:none}
+.tabs div{display:flex;flex:none;color:var(--soft)}.tabs div.on{background:var(--land);color:var(--ink);font-weight:700;box-shadow:inset 0 3px var(--red)}
+.tabs button{max-width:230px;overflow:hidden;text-overflow:ellipsis}.tabs .x{min-width:36px;padding:0;color:var(--soft)}
+#menu{position:absolute;z-index:9;right:12px;top:56px;background:var(--land);border:1px solid var(--line);border-radius:2px;display:grid;box-shadow:0 4px 12px #0003}#menu button{text-align:left}
+</style>
+<header class="top"><h1>Trình đọc tài liệu</h1>
+<button id="new" aria-haspopup="true">Tạo mới</button><button id="open" class="go">Mở file</button>
+<input id="file" type="file" multiple hidden accept=".pptx,.pptm,.ppsx,.ppsm,.potx,.potm,.ppt,.pps,.pot,.odp,.otp,.xlsx,.xlsm,.xls,.xlsb,.ods,.csv,.tsv,.docx,.pdf,.txt,.md,.json,.log,.xml">
+<div id="menu" hidden><button data-n="xlsx">Bảng tính .xlsx</button><button data-n="docx">Văn bản .docx</button><button data-n="txt">Ghi chú .txt</button></div></header>
+<nav class="tabs" id="tabs" aria-label="File đang có"></nav>
+<style>
+.bar{display:flex;gap:4px;align-items:center;padding:6px 12px;border-bottom:1px solid var(--line);overflow-x:auto;flex:none}.bar>*{flex:none}
+.bar button:not(#aib)>b,.bar i,.bar u{font-size:18px}.bar .sp{flex:1 0 4px}#q{width:150px}:is(#flt,#nt,#ff,#aib)[aria-pressed=true]{background:var(--info);font-weight:700;box-shadow:inset 0 -3px var(--red)}#hits{font-size:14px;color:var(--soft);min-width:44px;text-align:center}
+.fx{display:flex;border-bottom:1px solid var(--line);flex:none}.fx output{width:92px;flex:none;display:grid;place-items:center;font-weight:700;color:var(--soft);border-right:1px solid var(--line)}
+#fx{flex:1;border:0;border-radius:0}@media(max-width:700px){#save{order:-1}}#okb{font-weight:700}#save.go{background:light-dark(#524f53,#fff);color:light-dark(#fff,#343235)}
+#note{padding:8px 16px;font-size:14px;background:var(--info);flex:none;display:flex;gap:8px;align-items:center}#note p{margin:0;flex:1}
+</style>
+<div class="bar" id="bar">
+<button id="aib" aria-pressed="false"><b>Claude</b></button><button id="undo" title="Hoàn tác (Ctrl+Z)">Hoàn tác</button><button id="redo" title="Làm lại (Ctrl+Y)">Làm lại</button>
+<button id="fb" aria-label="Đậm"><b>B</b></button><button id="fi" aria-label="Nghiêng"><i>I</i></button><button id="fu" aria-label="Gạch chân"><u>U</u></button>
+<button id="sm">Trình chiếu</button><button id="sp">Slide trước</button><button id="sn">Slide sau</button><button id="rt">Xoay</button><button id="nt" aria-pressed="false">Ghi chú</button>
+<button id="ed">Sửa</button><button id="mdv">Sửa</button>
+<input id="q" type="search" placeholder="Tìm" aria-label="Tìm trong file"><span id="hits" aria-live="polite"></span><button id="prev" aria-label="Kết quả trước">‹</button><button id="next" aria-label="Kết quả sau">›</button>
+<button id="flt" aria-pressed="false" title="Chỉ hiện các dòng chứa từ đang tìm">Lọc dòng</button>
+<button id="ff" aria-pressed="false" title="Hiện công thức thay cho kết quả">Hiện công thức</button>
+<span class="sp"></span>
+<select id="zoom" aria-label="Thu phóng"><option value="fit">Vừa màn hình</option><option>50</option><option>75</option><option>100</option><option>125</option><option>150</option><option>200</option></select>
+<button id="orig" title="Bỏ mọi thay đổi">Về bản gốc</button><button id="copy" hidden>Lưu bản sao</button><button id="save">Tải về</button></div>
+<div class="fx" id="fxr"><output id="addr">A1</output><input id="fx" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Nội dung ô"><button id="okb">Nhập</button></div>
+<div id="note" role="status" hidden><p></p><button aria-label="Đóng">Đóng</button></div>
+<style>
+main{flex:1;overflow:auto;background:var(--desk);position:relative;outline:0}
+.paper{color-scheme:light;color:#111}
+table.g{border-collapse:separate;border-spacing:0;table-layout:fixed;background:#fff;font:14px/1.35 Arial,Helvetica,sans-serif;width:max-content;user-select:none;-webkit-user-select:none}
+.g th{background:#efebe5;color:#524f53;font-weight:700;font-size:13px;border:solid #d7cebd;border-width:0 1px 1px 0;height:26px;cursor:pointer}.g thead th{position:sticky;top:0;z-index:2}
+.g td{border:solid #e6e0d5;border-width:0 1px 1px 0;height:26px;padding:2px 5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;vertical-align:bottom;cursor:cell}
+.g td.n{text-align:right;font-variant-numeric:tabular-nums}.g td.c{text-align:center}
+.g td.sel{box-shadow:inset 0 0 0 99px #e6e0d5}.g td.cur{outline:2px solid #d2051e;outline-offset:-2px}.g td.hit{box-shadow:inset 0 0 0 99px #d7cebd}.g td.old{text-decoration:underline dotted #887f6e 2px;text-underline-offset:3px}
+.g th.sel{background:#524f53;color:#fff}
+#doc .docx-wrapper{background:none;padding:16px;align-items:center}#doc section.docx{box-shadow:0 2px 10px #0003;margin-bottom:16px}#doc{outline:0;width:max-content;min-width:100%}#doc [contenteditable=false]{cursor:default}
+.pg{position:relative;margin:16px auto;background:#fff;box-shadow:0 2px 10px #0003}.pg canvas{display:block;width:100%;height:100%}
+.tl{position:absolute;inset:0;overflow:hidden;line-height:1}.tl span,.tl br{color:transparent;position:absolute;white-space:pre;transform-origin:0 0;cursor:text}.tl ::selection{background:#524f5344}
+#ta{display:block;width:min(900px,100%);min-height:100%;margin:0 auto;border:0;padding:24px max(16px,3vw);resize:none;background:var(--land);line-height:1.6}#ta.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:16px}
+#md{width:min(820px,100%);min-height:100%;margin:0 auto;padding:24px max(16px,3vw);background:var(--land);overflow-wrap:anywhere}#md pre,#md table{overflow-x:auto;display:block}#md td,#md th{border:1px solid var(--line);padding:4px 10px}
+#deck{min-height:100%}#deck .rpv-root{--rpv-ink:var(--ink);--rpv-paper:var(--desk);--rpv-panel:var(--info);--rpv-rule:var(--line);--rpv-accent:var(--red);border:0;font:16px/1.5 Arial,Helvetica,sans-serif}#deck :is(.rpv-stage,.rpv-status){background:var(--desk)}#deck .rpv-viewport{padding:12px}body.one main{position:fixed;inset:0;overflow:hidden;background:#000;touch-action:none}body.one #deck{position:absolute;left:50%;top:50%;min-height:0}body.one #deck :is(.rpv-root,.rpv-workspace,.rpv-stage,.rpv-viewport){height:auto;min-height:0;max-height:none;padding:0;overflow:visible;background:none}body.one :is(.top,.tabs,.bar,.foot,#note,#talk){position:relative;z-index:2}body.one .bar{background:var(--land)}body.one #menu{z-index:9}body.one #talk{margin-top:auto}body.one #talk[hidden]+.foot{margin-top:auto}
+@media(max-width:700px){#deck .rpv-viewport{padding:0}}
+#talk{flex:none;max-height:32%;overflow:auto;white-space:pre-wrap;padding:12px 16px;border-top:1px solid var(--line);background:var(--info)}
+.msg{padding:48px 24px;text-align:center;max-width:520px;margin:auto}main.drop{outline:4px dashed var(--red);outline-offset:-10px}
+body.full :is(.top,.tabs,.bar,.fx,.foot),body.full #note.quiet{display:none}
+#hint{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#343235;color:#fff;padding:10px 18px;border-radius:2px;font-size:15px;pointer-events:none;width:max-content;max-width:90vw;text-align:center}
+::highlight(hit){background:#d7cebd;color:#000}::highlight(now){background:#524f53;color:#fff}
+.foot{display:flex;align-items:center;border-top:1px solid var(--line);background:var(--sea);flex:none;flex-wrap:wrap}.sheets{display:flex;overflow-x:auto;flex:1 1 200px}.sheets button{flex:none;border-radius:0}.sheets button.on{background:var(--land);font-weight:700;box-shadow:inset 0 -3px var(--red)}
+main:focus-visible,#doc:focus-visible{outline:0}#stat{white-space:pre-wrap;font-size:14px;padding:6px 14px;font-variant-numeric:tabular-nums}
+</style>
+<div class="mid"><main id="view" tabindex="0"><p class="msg" id="boot">Đang mở tài liệu…</p></main>
+<style>
+.mid{flex:1;min-height:0;display:flex}#ai{width:380px;flex:none;display:flex;flex-direction:column;background:var(--land);border-left:1px solid var(--line);position:relative;z-index:3}
+#ai header{display:flex;align-items:center;gap:8px;padding:4px 4px 4px 14px;border-bottom:1px solid var(--line);background:var(--sea)}#ai header b{flex:1}#ai label{display:flex;align-items:center;gap:6px;font-size:14px;min-height:44px}#ai [type=checkbox]{min-height:0;width:20px;height:20px;accent-color:var(--red)}
+#ailog{flex:1;overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:10px;font-size:15px}#ailog>*{flex:none;overflow-wrap:anywhere;white-space:pre-wrap}
+#ailog .me{align-self:flex-end;max-width:88%;background:var(--info);padding:8px 12px;border-radius:2px}#ailog .sys,#ailog .steps{color:var(--soft);font-size:14px}#ailog .steps div::before{content:"• "}#ailog .md{white-space:normal}#ailog .md>*{margin:0 0 8px}#ailog table{border-collapse:collapse;display:block;overflow-x:auto;font-size:14px}#ailog td,#ailog th{border:1px solid var(--line);padding:4px 8px;text-align:left}#ailog .act button,#aiquick button{border:1px solid var(--line);font-size:14px}
+#aiquick{display:flex;gap:6px;overflow-x:auto;padding:0 14px 8px;flex:none}#aiquick:empty{display:none}#aiquick button{flex:none}
+#ai form{display:flex;gap:6px;padding:8px;border-top:1px solid var(--line)}#aiq{flex:1;resize:none;height:64px;border:1px solid var(--line);border-radius:2px;background:var(--land);padding:8px 10px}
+.g td.ai{outline:2px dashed #524f53;outline-offset:-2px}
+@media(max-width:800px){.mid{flex-direction:column}#ai{width:auto;height:52%;border-left:0;border-top:2px solid var(--ink)}#aiq{height:46px}#aib{order:-2}}
+</style>
+<aside id="ai" hidden aria-label="Claude"><header><b>Claude</b><label><input type="checkbox" id="aiauto">Luôn mở cùng file</label><button id="aix">Đóng</button></header>
+<div id="ailog" aria-live="polite"></div><div id="aiquick"></div>
+<form><textarea id="aiq" placeholder="Ví dụ: thêm cột thành tiền = số lượng × đơn giá" aria-label="Yêu cầu cho Claude"></textarea><button id="aisend" type="button">Gửi</button></form></aside></div>
+<div id="hint" role="status" hidden>Chạm để hiện hoặc ẩn thanh công cụ</div>
+<div id="talk" hidden></div>
+<footer class="foot"><div class="sheets" id="sheets"></div><div id="stat"></div></footer>
+<script src="lib/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="lib/@e965/xlsx@0.20.3/dist/xlsx.full.min.js"></script>
+<script src="sheet.js"></script><script src="calc.js"></script><script src="word.js"></script><script src="slides.js"></script><script src="app.js"></script>
+</body></html>

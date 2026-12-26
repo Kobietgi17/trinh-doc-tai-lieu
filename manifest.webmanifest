@@ -1,0 +1,149 @@
+{
+ "id": "./",
+ "name": "Trình đọc tài liệu",
+ "short_name": "Đọc tài liệu",
+ "description": "Mở và sửa file Word, Excel; đọc PowerPoint và PDF.",
+ "lang": "vi",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#ffffff",
+ "theme_color": "#524f53",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-mask.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "file_handlers": [
+  {
+   "action": "./",
+   "accept": {
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [
+     ".xlsx"
+    ],
+    "application/vnd.ms-excel.sheet.macroEnabled.12": [
+     ".xlsm"
+    ],
+    "application/vnd.ms-excel": [
+     ".xls"
+    ],
+    "application/vnd.ms-excel.sheet.binary.macroEnabled.12": [
+     ".xlsb"
+    ],
+    "application/vnd.oasis.opendocument.spreadsheet": [
+     ".ods"
+    ],
+    "text/csv": [
+     ".csv"
+    ],
+    "text/tab-separated-values": [
+     ".tsv"
+    ],
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [
+     ".docx"
+    ],
+    "application/vnd.openxmlformats-officedocument.presentationml.presentation": [
+     ".pptx"
+    ],
+    "application/vnd.openxmlformats-officedocument.presentationml.slideshow": [
+     ".ppsx"
+    ],
+    "application/vnd.openxmlformats-officedocument.presentationml.template": [
+     ".potx"
+    ],
+    "application/vnd.ms-powerpoint.presentation.macroEnabled.12": [
+     ".pptm"
+    ],
+    "application/vnd.ms-powerpoint": [
+     ".ppt",
+     ".pps",
+     ".pot"
+    ],
+    "application/vnd.oasis.opendocument.presentation": [
+     ".odp"
+    ],
+    "application/pdf": [
+     ".pdf"
+    ],
+    "text/plain": [
+     ".txt",
+     ".log"
+    ],
+    "text/markdown": [
+     ".md"
+    ]
+   },
+   "launch_type": "single-client"
+  }
+ ],
+ "launch_handler": {
+  "client_mode": [
+   "focus-existing",
+   "auto"
+  ]
+ },
+ "share_target": {
+  "action": "./share",
+  "method": "POST",
+  "enctype": "multipart/form-data",
+  "params": {
+   "files": [
+    {
+     "name": "files",
+     "accept": [
+      ".csv",
+      ".docx",
+      ".log",
+      ".md",
+      ".odp",
+      ".ods",
+      ".pdf",
+      ".pot",
+      ".potx",
+      ".pps",
+      ".ppsx",
+      ".ppt",
+      ".pptm",
+      ".pptx",
+      ".tsv",
+      ".txt",
+      ".xls",
+      ".xlsb",
+      ".xlsm",
+      ".xlsx",
+      "application/pdf",
+      "application/vnd.ms-excel",
+      "application/vnd.ms-excel.sheet.binary.macroEnabled.12",
+      "application/vnd.ms-excel.sheet.macroEnabled.12",
+      "application/vnd.ms-powerpoint",
+      "application/vnd.ms-powerpoint.presentation.macroEnabled.12",
+      "application/vnd.oasis.opendocument.presentation",
+      "application/vnd.oasis.opendocument.spreadsheet",
+      "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+      "application/vnd.openxmlformats-officedocument.presentationml.slideshow",
+      "application/vnd.openxmlformats-officedocument.presentationml.template",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "text/csv",
+      "text/markdown",
+      "text/plain",
+      "text/tab-separated-values"
+     ]
+    }
+   ]
+  }
+ }
+}
