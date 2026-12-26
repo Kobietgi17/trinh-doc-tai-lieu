@@ -38,7 +38,7 @@ h1{font-size:20px;font-weight:700;margin:0 auto 0 4px;line-height:1.1}
 </style>
 <div class="bar" id="bar">
 <button id="aib" aria-pressed="false"><b>Claude</b></button><button id="undo" title="Hoàn tác (Ctrl+Z)">Hoàn tác</button><button id="redo" title="Làm lại (Ctrl+Y)">Làm lại</button>
-<button id="fb" aria-label="Đậm"><b>B</b></button><button id="fi" aria-label="Nghiêng"><i>I</i></button><button id="fu" aria-label="Gạch chân"><u>U</u></button>
+<button id="sg" title="Cộng vùng đang chọn">Tính tổng</button><button id="fb" aria-label="Đậm"><b>B</b></button><button id="fi" aria-label="Nghiêng"><i>I</i></button><button id="fu" aria-label="Gạch chân"><u>U</u></button>
 <button id="sm">Trình chiếu</button><button id="sp">Slide trước</button><button id="sn">Slide sau</button><button id="rt">Xoay</button><button id="nt" aria-pressed="false">Ghi chú</button>
 <button id="ed">Sửa</button><button id="mdv">Sửa</button>
 <input id="q" type="search" placeholder="Tìm" aria-label="Tìm trong file"><span id="hits" aria-live="polite"></span><button id="prev" aria-label="Kết quả trước">‹</button><button id="next" aria-label="Kết quả sau">›</button>
@@ -68,6 +68,8 @@ table.g{border-collapse:separate;border-spacing:0;table-layout:fixed;background:
 #talk{flex:none;max-height:32%;overflow:auto;white-space:pre-wrap;padding:12px 16px;border-top:1px solid var(--line);background:var(--info)}
 .msg{padding:48px 24px;text-align:center;max-width:520px;margin:auto}main.drop{outline:4px dashed var(--red);outline-offset:-10px}
 body.full :is(.top,.tabs,.bar,.fx,.foot),body.full #note.quiet{display:none}
+.hd{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;z-index:3;touch-action:none;display:grid;place-items:center}.hd::after{content:"";width:16px;height:16px;border-radius:50%;background:#d2051e;border:2px solid #fff;box-shadow:0 1px 3px #0006}table.g{-webkit-touch-callout:none}
+#sum{display:none}body.full #sum:not(:empty){display:block;position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:4;background:#524f53;color:#fff;padding:9px 16px;border-radius:2px;font-size:15px;font-weight:700;max-width:94vw;width:max-content;white-space:pre-wrap;font-variant-numeric:tabular-nums;pointer-events:none}
 #hint{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#343235;color:#fff;padding:10px 18px;border-radius:2px;font-size:15px;pointer-events:none;width:max-content;max-width:90vw;text-align:center}
 ::highlight(hit){background:#d7cebd;color:#000}::highlight(now){background:#524f53;color:#fff}
 .foot{display:flex;align-items:center;border-top:1px solid var(--line);background:var(--sea);flex:none;flex-wrap:wrap}.sheets{display:flex;overflow-x:auto;flex:1 1 200px}.sheets button{flex:none;border-radius:0}.sheets button.on{background:var(--land);font-weight:700;box-shadow:inset 0 -3px var(--red)}
@@ -82,12 +84,12 @@ main:focus-visible,#doc:focus-visible{outline:0}#stat{white-space:pre-wrap;font-
 #aiquick{display:flex;gap:6px;overflow-x:auto;padding:0 14px 8px;flex:none}#aiquick:empty{display:none}#aiquick button{flex:none}
 #ai form{display:flex;gap:6px;padding:8px;border-top:1px solid var(--line)}#aiq{flex:1;resize:none;height:64px;border:1px solid var(--line);border-radius:2px;background:var(--land);padding:8px 10px}
 .g td.ai{outline:2px dashed #524f53;outline-offset:-2px}
-@media(max-width:800px){.mid{flex-direction:column}#ai{width:auto;height:52%;border-left:0;border-top:2px solid var(--ink)}#aiq{height:46px}#aib{order:-2}}
+@media(max-width:800px){.mid{flex-direction:column}#ai{width:auto;height:52%;border-left:0;border-top:2px solid var(--ink)}#aiq{height:46px}#aib,#sg{order:-2}}
 </style>
 <aside id="ai" hidden aria-label="Claude"><header><b>Claude</b><label><input type="checkbox" id="aiauto">Luôn mở cùng file</label><button id="aix">Đóng</button></header>
 <div id="ailog" aria-live="polite"></div><div id="aiquick"></div>
 <form><textarea id="aiq" placeholder="Ví dụ: thêm cột thành tiền = số lượng × đơn giá" aria-label="Yêu cầu cho Claude"></textarea><button id="aisend" type="button">Gửi</button></form></aside></div>
-<div id="hint" role="status" hidden>Chạm để hiện hoặc ẩn thanh công cụ</div>
+<div id="sum" aria-live="polite"></div><div id="hint" role="status" hidden>Chạm để hiện hoặc ẩn thanh công cụ</div>
 <div id="talk" hidden></div>
 <footer class="foot"><div class="sheets" id="sheets"></div><div id="stat"></div></footer>
 <script src="lib/jszip@3.10.1/dist/jszip.min.js"></script>

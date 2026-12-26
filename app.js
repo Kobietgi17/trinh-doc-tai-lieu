@@ -33,6 +33,7 @@ view.addEventListener('pointerdown', e => { ptr = e.pointerType; }, true);
 // 1 chạm hiện, 1 chạm nữa ẩn. Bảng tính: chạm ô khác thì chuyển ô, chạm lại đúng ô đang chọn thì ẩn, chạm nhanh 2 lần thì sửa ô.
 view.addEventListener('click', e => {
   $('hint').hidden = true; if (!D) return;
+  if (e.target.closest('.hd') || Date.now() - pressed < 500) { e.stopPropagation(); return; }
   const cell = kind === 'sheet' && ptr !== 'mouse' && e.target.closest('td'), now = Date.now();
   if (cell) { const twice = tap.a === cell.dataset.a && now - tap.t < 350; tap = { a: cell.dataset.a, t: twice ? 0 : now }; if (twice && D.editable) { e.stopPropagation(); if (full) show(e.clientY); $('fx').focus(); return; } }
   if (full) return show(e.clientY);
@@ -107,7 +108,7 @@ async function openRec(r, edit) {
 
 function ui() {
   const S = kind === 'sheet' && !!D, W = kind === 'word' && !!D, T = kind === 'text' && !!D, ed = !!D?.editable;
-  $('bar').hidden = !D; $('fxr').hidden = !S; $('sheets').hidden = !S; if (!S) $('stat').textContent = '';
+  $('bar').hidden = !D; $('fxr').hidden = !S; $('sheets').hidden = !S; $('sg').hidden = !(S && ed); if (!S) $('sum').textContent = ''; if (!S) $('stat').textContent = '';
   for (const i of ['undo', 'redo']) $(i).hidden = !(ed && (S || W)); for (const i of ['fb', 'fi']) $(i).hidden = !(ed && (W && !gate || S && !D.csv)); $('fu').hidden = !(ed && W && !gate);
   $('ed').hidden = !(ed && finger() && (W || T && !D.md)); $('ed').textContent = gate ? 'Sửa' : 'Xong';
   $('undo').disabled = !D?.undoS?.length; $('redo').disabled = !D?.redoS?.length;
@@ -179,7 +180,7 @@ function drawSheet(keep) {
   const t = document.createElement('table'); t.className = 'g paper'; t.id = 'grid';
   t.innerHTML = `<colgroup><col style="width:48px">${cols.map(c => `<col style="width:${wd(c)}px">`).join('')}</colgroup><thead><tr><th data-all></th>${cols.map(c => `<th data-c="${c}">${XLSX.utils.encode_col(c)}</th>`).join('')}</tr></thead><tbody></tbody>`;
   t.style.width = 48 + cols.reduce((a, c) => a + wd(c), 0) + 'px';
-  view.replaceChildren(t); shown = 0; do more(); while (keep && shown < had && shown < rows.length);
+  view.replaceChildren(t, ...hds); shown = 0; do more(); while (keep && shown < had && shown < rows.length);
   if (keep) view.scrollTo(left, top); paint();
 }
 function auto(ws, c) { let m = 7; if (showF) { for (let r = 0; r < 200; r++) { const k = ws[X.enc(r, c)]; if (k?.f) m = Math.max(m, k.f.length + 1); } if (m > 7) return Math.min(m * 7.5 + 14, 420); } for (let r = 0; r < 60; r++) if (!mm.has(r + ',' + c)) m = Math.max(m, cellW(ws[X.enc(r, c)]).length); return Math.min(m * 8 + 14, 320); }
@@ -205,12 +206,14 @@ function paint() {
   td(curA())?.classList.add('cur'); view.querySelector(`th[data-c="${sel.c}"]`)?.classList.add('sel'); view.querySelector(`th[data-r="${sel.r}"]`)?.classList.add('sel');
   $('addr').value = one ? curA() : curA() + ':' + X.enc(sel.r2, sel.c2);
   if (!editing) $('fx').value = rawOf(curA());
+  grips(b);
   // tổng vùng chọn: chỉ cộng ô chắc chắn là số
-  let n = 0, k = 0, sum = 0, mn = Infinity, mx = -Infinity; const s = S();
-  const eat = c => { if (!c || c.v === undefined || c.v === '') return; k++; const v = c.t === 'n' ? c.v : D.csv ? toNum(String(c.v).trim()) : null; if (v !== null) { n++; sum += v; mn = Math.min(mn, v); mx = Math.max(mx, v); } };
+  let n = 0, k = 0, tx = 0, sum = 0, mn = Infinity, mx = -Infinity; const s = S();
+  const eat = c => { if (!c || c.v === undefined || c.v === '') return; k++; const v = c.t === 'n' ? c.v : D.csv ? toNum(String(c.v).trim()) : null; if (v === null && c.t === 's' && toNum(String(c.v).trim()) !== null) tx++; if (v !== null) { n++; sum += v; mn = Math.min(mn, v); mx = Math.max(mx, v); } };
   if (!one) { const vis = new Set(rows); for (const a in s.ws) if (a[0] !== '!') { const p = X.dec(a); if (on(p.r, p.c) && vis.has(p.r)) eat(s.ws[a]); } }
   const f = v => v.toLocaleString('vi-VN', { maximumFractionDigits: 4 });
-  $('stat').textContent = one ? (D.stale.has(si + '!' + curA()) ? 'Ô này sẽ được tính lại khi mở bằng Excel' : D.untrusted.has(si + '!' + curA()) ? 'Số do Excel lưu, trang không tự tính lại ô này' : D.kids?.get(si + '!' + curA()) ? `Kết quả của công thức ở ${D.kids.get(si + '!' + curA())}` : `${s.R + 1} dòng, ${s.C + 1} cột`) : n ? `Tổng ${f(sum)}   Trung bình ${f(sum / n)}   Nhỏ nhất ${f(mn)}   Lớn nhất ${f(mx)}   Số ${n}/${k} ô` : `${k} ô có dữ liệu`;
+  $('stat').textContent = one ? (D.stale.has(si + '!' + curA()) ? 'Ô này sẽ được tính lại khi mở bằng Excel' : D.untrusted.has(si + '!' + curA()) ? 'Số do Excel lưu, trang không tự tính lại ô này' : D.kids?.get(si + '!' + curA()) ? `Kết quả của công thức ở ${D.kids.get(si + '!' + curA())}` : `${s.R + 1} dòng, ${s.C + 1} cột`) : n ? `Tổng ${f(sum)}   Trung bình ${f(sum / n)}   Nhỏ nhất ${f(mn)}   Lớn nhất ${f(mx)}   Số ${n}/${k} ô${tx ? `   (${tx} ô là số dạng chữ, chưa cộng)` : ''}` : `${k} ô có dữ liệu${tx ? `, ${tx} ô là số dạng chữ nên không cộng được` : ''}`;
+  $('sum').textContent = one ? '' : n ? `Tổng ${f(sum)}   TB ${f(sum / n)}   ${n} ô${tx ? `   (${tx} ô dạng chữ, chưa cộng)` : ''}` : tx ? `${tx} ô là số dạng chữ, không cộng được` : `${k} ô có dữ liệu`;
 }
 function rawOf(a) {
   const c = S().ws[a]; if (!c) return ''; if (c.f) return '=' + c.f; if (c.v === undefined) return '';
@@ -228,6 +231,54 @@ function step(dr, dc, ext) {
   let r = ext ? sel.r2 : sel.r, c = ext ? sel.c2 : sel.c; const m = !ext && (S().ws['!merges'] || []).find(m => m.s.r === r && m.s.c === c); if (m) { if (dr > 0) r = m.e.r; if (dc > 0) c = m.e.c; }
   if (dr) { let i = rows.indexOf(r); if (i < 0) i = 0; r = rows[Math.max(0, Math.min(rows.length - 1, i + dr))]; } if (dc) { let i = cols.indexOf(c); if (i < 0) i = 0; c = cols[Math.max(0, Math.min(cols.length - 1, i + dc))]; } go(r, c, ext);
 }
+// ---------- chọn vùng bằng tay: kéo chấm tròn ở góc vùng chọn, hoặc nhấn giữ một ô rồi kéo ----------
+let pressed = 0;
+const hds = ['a', 'b'].map(k => { const h = document.createElement('div'); h.className = 'hd'; h.hidden = true; h.dataset.k = k; return h; });
+function grips(b) {
+  const spot = (r, c) => { const g = (S().ws['!merges'] || []).find(m => r >= m.s.r && r <= m.e.r && c >= m.s.c && c <= m.e.c); return td(g ? X.enc(g.s.r, g.s.c) : X.enc(r, c)); };
+  const lastR = rows.filter(r => r <= b.r2 && r >= b.r1).pop() ?? b.r2, lastC = cols.filter(c => c <= b.c2 && c >= b.c1).pop() ?? b.c2;
+  [[hds[0], spot(b.r1, b.c1), 0], [hds[1], spot(lastR, lastC), 1]].forEach(([h, e, end]) => { h.hidden = !e || ptr === 'mouse'; if (e) { h.style.left = e.offsetLeft + (end ? e.offsetWidth : 0) + 'px'; h.style.top = e.offsetTop + (end ? e.offsetHeight : 0) + 'px'; } });
+}
+let pull = null;   // đang kéo: vị trí ngón tay và vòng tự cuộn khi tới mép
+function reach() {
+  if (!pull) return; const v = view.getBoundingClientRect(), m = 44, { x, y } = pull;
+  const dx = x > v.right - m ? 1 : x < v.left + m ? -1 : 0, dy = y > v.bottom - m ? 1 : y < v.top + m + 26 ? -1 : 0; if (dx || dy) view.scrollBy(dx * 9, dy * 9);
+  const t = document.elementsFromPoint(Math.max(v.left + 2, Math.min(v.right - 2, x)), Math.max(v.top + 30, Math.min(v.bottom - 2, y))).find(e => e.matches?.('td[data-a]'));
+  if (t) { const p = X.dec(t.dataset.a); if (p.r !== sel.r2 || p.c !== sel.c2) { sel.r2 = p.r; sel.c2 = p.c; paint(); } }
+  if (!full) arm(); pull.raf = requestAnimationFrame(reach);
+}
+const pullOn = (x, y) => { if (editing) commit(); pull = { x, y }; reach(); }, pullOff = () => { if (pull) { cancelAnimationFrame(pull.raf); pull = null; pressed = Date.now(); } };
+for (const h of hds) {
+  h.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); const b = box(); sel = h.dataset.k === 'b' ? { r: b.r1, c: b.c1, r2: b.r2, c2: b.c2 } : { r: b.r2, c: b.c2, r2: b.r1, c2: b.c1 }; h.setPointerCapture(e.pointerId); pullOn(e.clientX, e.clientY); });
+  h.addEventListener('pointermove', e => { if (pull) { pull.x = e.clientX; pull.y = e.clientY; } }); for (const n of ['pointerup', 'pointercancel']) h.addEventListener(n, pullOff);
+}
+let lp = 0, lx = 0, ly = 0, held = false;
+view.addEventListener('touchstart', e => {
+  clearTimeout(lp); held = false; if (kind !== 'sheet' || !D || e.touches.length > 1 || e.target.closest('.hd')) return; const t = e.target.closest('td[data-a]'), o = e.touches[0]; if (!t) return; lx = o.clientX; ly = o.clientY;
+  lp = setTimeout(() => { held = true; const p = anchor(X.dec(t.dataset.a).r, X.dec(t.dataset.a).c); if (editing) commit(); sel = { r: p.r, c: p.c, r2: p.r, c2: p.c }; paint(); pullOn(lx, ly); }, 380);
+}, { passive: true });
+view.addEventListener('touchmove', e => { const o = e.touches[0]; if (held) { e.preventDefault(); if (pull) { pull.x = o.clientX; pull.y = o.clientY; } } else if (Math.hypot(o.clientX - lx, o.clientY - ly) > 9) clearTimeout(lp); }, { passive: false });
+for (const n of ['touchend', 'touchcancel']) view.addEventListener(n, e => { clearTimeout(lp); if (held) { held = false; pullOff(); if (e.cancelable) e.preventDefault(); } }, { passive: false });
+view.addEventListener('contextmenu', e => { if (kind === 'sheet' && ptr !== 'mouse') e.preventDefault(); });
+
+// ---------- nút Tính tổng ----------
+$('sg').onclick = () => {
+  if (editing) commit(); const s = S(), b = box(), has = a => { const c = s.ws[a]; return !!c && c.v !== undefined && c.v !== '' || !!c?.f; }, num = a => { const c = s.ws[a]; return !!c && (c.t === 'n' || D.csv && toNum(String(c.v ?? '').trim()) !== null); }, tot = a => /^(SUM|SUBTOTAL)\(/i.test(s.ws[a]?.f || '');
+  const out = [], put = (r, c, r1, c1, r2, c2) => { const g = X.enc(r1, c1) + ':' + X.enc(r2, c2); let v = '=SUM(' + g + ')'; if (D.csv) { v = 0; for (let i = r1; i <= r2; i++) for (let j = c1; j <= c2; j++) v += toNum(String(s.ws[X.enc(i, j)]?.v ?? '').trim()) || 0; v = +v.toPrecision(15); } out.push({ a: X.enc(r, c), input: v }); };
+  if (b.r1 === b.r2 && b.c1 === b.c2) {
+    const { r1: r, c1: c } = b; if (has(X.enc(r, c))) return note('Hãy kéo chọn vùng số cần cộng, hoặc chọn ô trống ngay dưới cột số, rồi bấm Tính tổng.');
+    let i = r; while (i > 0 && num(X.enc(i - 1, c)) && !tot(X.enc(i - 1, c))) i--; if (i < r) put(r, c, i, c, r - 1, c); else { let j = c; while (j > 0 && num(X.enc(r, j - 1)) && !tot(X.enc(r, j - 1))) j--; if (j < c) put(r, c, r, j, r, c - 1); }
+    if (!out.length) return note('Không thấy số nào ngay phía trên hoặc bên trái ô này.');
+  } else {
+    const R = Math.min(b.r2, s.R), C = Math.min(b.c2, s.C); if (b.r1 > R || b.c1 > C) return note('Vùng chọn không có dữ liệu.');
+    if (b.r1 === b.r2) put(b.r1, C + 1, b.r1, b.c1, b.r1, C);
+    else for (let c = b.c1; c <= C; c++) { let e = R; while (e > b.r1 && !has(X.enc(e, c))) e--; let any = false; for (let r = b.r1; r <= e; r++) if (num(X.enc(r, c))) any = true; if (!any) continue; if (tot(X.enc(e, c))) return note(`Ô ${X.enc(e, c)} trong vùng chọn đã là công thức tổng. Hãy chọn lại, bỏ ô đó ra để không cộng trùng.`); put(R + 1 > e + 1 && b.r2 >= R && e < R ? R + 1 : e + 1, c, b.r1, c, e, c); }
+    if (!out.length) return note('Vùng chọn không có ô số nào. Nếu số đang ở dạng chữ, hãy nhập lại dưới dạng số.');
+    const row = Math.max(...out.map(o => X.dec(o.a).r)); if (b.r1 !== b.r2) out.forEach(o => { o.a = X.enc(row, X.dec(o.a).c); });
+  }
+  const busy = out.find(o => has(o.a)); if (busy) return note(`Ô ${busy.a} đã có dữ liệu nên chưa ghi tổng. Hãy chọn vùng khác, hoặc chọn một ô trống dưới cột số.`);
+  write(out).then(() => { const p = X.dec(out[0].a); go(p.r, p.c); });
+};
 let drag = false;
 view.addEventListener('pointerdown', e => {
   if (kind !== 'sheet' || !D) return; const t = e.target.closest('td,th'); if (!t || !$('grid')?.contains(t)) return; if (editing) commit();
